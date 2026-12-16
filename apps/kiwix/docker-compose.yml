@@ -1,0 +1,41 @@
+services:
+  kiwix:
+    image: ghcr.io/kiwix/kiwix-serve:3.7.0
+    command: ["*.zim"]
+    volumes:
+      - "${ZIM_DIR}:/data:ro"
+    ports:
+      - "8080:8080/tcp"
+    restart: unless-stopped
+
+x-disksteward:
+  name: Kiwix
+  version: "3.7.0"
+  category: utilities
+  tagline: Offline reader for Wikipedia and other ZIM archives
+  description: >-
+    Kiwix serves `.zim` archives over HTTP so a whole encyclopedia, wiki, or documentation set is
+    readable with no internet connection. It is stateless: the archive folder is mounted read-only
+    and no app data is written.
+  notes: >-
+    Drop one or more `.zim` files into the archive folder before starting. Every archive appears on
+    the home page; detaching the drive stops the service cleanly until it is reattached.
+  architectures:
+    - amd64
+    - arm64
+  main: kiwix
+  port: 8080
+  scheme: http
+  source: https://github.com/kiwix/kiwix-tools
+  license: GPL-3.0
+  bindings:
+    - var: ZIM_DIR
+      kind: library
+      read_only: true
+      suggest: zim-archives
+      label: ZIM archive folder
+      description: Read-only folder of .zim files mounted at /data.
+  requires:
+    ports:
+      - 8080
+    capabilities: []

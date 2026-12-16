@@ -1,0 +1,56 @@
+services:
+  sftpgo:
+    image: drakkan/sftpgo:v2.6.6
+    environment:
+      SFTPGO_HTTPD__BINDINGS__0__PORT: "8080"
+      TZ: "${TZ}"
+    volumes:
+      - "${APP_DATA_DIR}:/var/lib/sftpgo"
+      - "${STORAGE_DIR}:/srv/storage"
+    ports:
+      - "8080:8080/tcp"
+      - "2022:2022/tcp"
+    restart: unless-stopped
+
+x-disksteward:
+  name: SFTPGo
+  version: "v2.6.6"
+  category: files-sharing
+  featured: true
+  tagline: SFTP, FTP, and WebDAV gateway for cold-data folders
+  description: >-
+    SFTPGo exposes selected named dirs over SFTP, FTP, and WebDAV with per-user permissions,
+    quotas, and bandwidth limits. It is the ingest path for cameras, scanners, and remote clients
+    that cannot speak SMB.
+  notes: >-
+    Open the admin UI on port 8080, create a user, and bind it to the storage folder. SFTP clients
+    connect to port 2022. Detaching the storage drive blocks transfers until it is reattached.
+  architectures:
+    - amd64
+    - arm64
+  main: sftpgo
+  port: 8080
+  scheme: http
+  source: https://github.com/drakkan/sftpgo
+  license: AGPL-3.0
+  bindings:
+    - var: APP_DATA_DIR
+      kind: data
+      suggest: sftpgo
+      label: Service database & keys
+      description: Users, host keys, quotas, and audit logs. Keep on an attached drive.
+    - var: STORAGE_DIR
+      kind: library
+      optional: true
+      label: Shared storage folder
+      description: Folder exposed to SFTP, FTP, and WebDAV clients at /srv/storage.
+  env:
+    - name: TZ
+      type: text
+      label: Timezone
+      default: UTC
+  requires:
+    ports:
+      - 8080
+      - 2022
+    capabilities: []

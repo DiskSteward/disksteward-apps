@@ -22,10 +22,32 @@ disksteward-apps/
 ├── renovate.json                     # Automated image tag update PRs
 ├── .github/workflows/publish.yml     # Validates apps & publishes dist/ to GitHub Pages
 └── apps/
-    └── syncthing/
-        ├── docker-compose.yml        # Compose spec + x-disksteward metadata
-        └── icon.svg                  # Square SVG/PNG app icon
+    ├── syncthing/
+    │   ├── docker-compose.yml        # Compose spec + x-disksteward metadata
+    │   └── icon.svg                  # Square SVG/PNG app icon
+    ├── jellyfin/
+    ├── immich/
+    ├── paperless-ngx/
+    ├── navidrome/
+    ├── qbittorrent/
+    ├── sftpgo/
+    ├── kiwix/
+    └── vaultwarden/
 ```
+
+## Bundled apps
+
+| App | Category | Data folders |
+|---|---|---|
+| Syncthing | Sync & backup | App config + optional synced folder |
+| Jellyfin | Media | App config + read-only media library |
+| Immich | Photos & documents | Postgres/model cache, uploads, optional read-only library |
+| Paperless-ngx | Photos & documents | Index, document archive, optional scan inbox |
+| Navidrome | Media | Database + read-only music library |
+| qBittorrent | Downloads | Client config + downloads folder |
+| SFTPGo | Files & sharing | Service database + optional storage folder |
+| Kiwix | Utilities | Read-only ZIM archive folder (stateless) |
+| Vaultwarden | Security | Encrypted vault database |
 
 ## Validating & Building Locally
 
@@ -44,6 +66,6 @@ go -C ../disksteward-core run ./cmd/ds-appstore build --src . --out ./dist
 1. Create `apps/<app-id>/docker-compose.yml` (`<app-id>` matches `^[a-z0-9][a-z0-9._-]*$`).
 2. Add `apps/<app-id>/icon.svg` (or `icon.png`).
 3. Declare all bind mounts under `x-disksteward.bindings` (`kind: data` or `kind: library`) with clear `label` and `description` strings.
-4. Declare user-configurable environment variables under `x-disksteward.env` (`text`, `password`, `email`, `number`, `fqdn`, `ip`, `url`, `random`, `boolean`).
+4. Declare user-configurable environment variables under `x-disksteward.env` (`text`, `password`, `email`, `number`, `fqdn`, `ip`, `url`, `random`, `boolean`). Secrets use `type: random` with a `length` or `type: password`.
 5. Pin explicit upstream version tags (avoid `:latest` where upstream publishes versioned tags) so upgrades are deterministic and diffable.
 6. Run `ds-appstore validate .` before opening a PR.

@@ -1,0 +1,67 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:10.10.7
+    environment:
+      PUID: "${PUID}"
+      PGID: "${PGID}"
+      TZ: "${TZ}"
+    volumes:
+      - "${APP_DATA_DIR}/config:/config"
+      - "${APP_DATA_DIR}/cache:/cache"
+      - "${MEDIA_DIR}:/media:ro"
+    ports:
+      - "8096:8096/tcp"
+    restart: unless-stopped
+
+x-disksteward:
+  name: Jellyfin
+  version: "10.10.7"
+  category: media
+  featured: true
+  tagline: Free media server for your movies, shows, music, and photos
+  description: >-
+    Jellyfin organizes and streams the media files you already own, with no account, telemetry,
+    or cloud round-trip. Point the library folder at a cold-data drive and Jellyfin scans artwork,
+    subtitles, and metadata locally.
+  notes: >-
+    Finish the first-run wizard at /web to add libraries. The media folder is mounted read-only,
+    so detaching the drive only interrupts playback until it is reattached.
+  architectures:
+    - amd64
+    - arm64
+  main: jellyfin
+  port: 8096
+  scheme: http
+  source: https://github.com/jellyfin/jellyfin
+  license: GPL-2.0
+  bindings:
+    - var: APP_DATA_DIR
+      kind: data
+      suggest: jellyfin
+      label: App config & metadata cache
+      description: Jellyfin configuration, users, watch state, and artwork cache. Keep on an attached drive.
+    - var: MEDIA_DIR
+      kind: library
+      optional: true
+      read_only: true
+      label: Media library
+      description: Movies, shows, music, and photos mounted read-only at /media.
+  env:
+    - name: PUID
+      type: number
+      label: User ID
+      default: 1000
+      hint: Host UID used for file ownership.
+    - name: PGID
+      type: number
+      label: Group ID
+      default: 1000
+      hint: Host GID used for file ownership.
+    - name: TZ
+      type: text
+      label: Timezone
+      default: UTC
+  requires:
+    ports:
+      - 8096
+    capabilities: []

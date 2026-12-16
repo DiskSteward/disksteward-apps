@@ -1,0 +1,106 @@
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v1.132.3
+    depends_on:
+      redis:
+        condition: service_healthy
+      database:
+        condition: service_healthy
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: immich
+      DB_PASSWORD: "${DB_PASSWORD}"
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: redis
+      TZ: "${TZ}"
+    volumes:
+      - "${UPLOAD_DIR}:/usr/src/app/upload"
+      - "${EXTERNAL_LIBRARY_DIR}:/mnt/library:ro"
+    ports:
+      - "2283:2283/tcp"
+    restart: unless-stopped
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v1.132.3
+    environment:
+      MACHINE_LEARNING_CACHE_FOLDER: /cache
+    volumes:
+      - "${APP_DATA_DIR}/model-cache:/cache"
+    restart: unless-stopped
+
+  redis:
+    image: redis:6.2-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  database:
+    image: tensorchord/pgvecto-rs:pg14-v0.2.0
+    environment:
+      POSTGRES_USER: immich
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+      POSTGRES_DB: immich
+    volumes:
+      - "${APP_DATA_DIR}/postgres:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U immich -d immich"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+x-disksteward:
+  name: Immich
+  version: "v1.132.3"
+  category: photos-docs
+  featured: true
+  tagline: Self-hosted photo and video library with search and mobile backup
+  description: >-
+    Immich backs up photos from your phone and organizes them with face, object, and location
+    search, albums, and shared libraries. Postgres, Redis, and the machine-learning cache stay in
+    app data while original uploads can live on a detachable drive.
+  notes: >-
+    Create the first admin account in the browser after the containers start. The external library
+    is read-only, so an ejected drive pauses its scans instead of writing into the mount root.
+  architectures:
+    - amd64
+    - arm64
+  main: immich-server
+  port: 2283
+  scheme: http
+  source: https://github.com/immich-app/immich
+  license: AGPL-3.0
+  bindings:
+    - var: APP_DATA_DIR
+      kind: data
+      suggest: immich
+      label: Database & model cache
+      description: Postgres data plus the downloaded machine-learning models. Keep on an attached drive.
+    - var: UPLOAD_DIR
+      kind: data
+      suggest: immich-uploads
+      label: Original uploads
+      description: Photos and videos uploaded from phones and the web UI. Back this up before shelving the drive.
+    - var: EXTERNAL_LIBRARY_DIR
+      kind: library
+      optional: true
+      read_only: true
+      label: Existing photo library
+      description: An existing cold-data photo folder mounted read-only for indexing.
+  env:
+    - name: DB_PASSWORD
+      type: random
+      length: 32
+      label: Database password
+      hint: Generated once and stored in the project .env.
+    - name: TZ
+      type: text
+      label: Timezone
+      default: UTC
+  requires:
+    ports:
+      - 2283
+    capabilities: []

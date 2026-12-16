@@ -1,0 +1,55 @@
+services:
+  navidrome:
+    image: deluan/navidrome:0.55.2
+    environment:
+      ND_MUSICFOLDER: /music
+      ND_DATAFOLDER: /data
+      ND_PORT: "4533"
+      TZ: "${TZ}"
+    volumes:
+      - "${APP_DATA_DIR}:/data"
+      - "${MUSIC_DIR}:/music:ro"
+    ports:
+      - "4533:4533/tcp"
+    restart: unless-stopped
+
+x-disksteward:
+  name: Navidrome
+  version: "0.55.2"
+  category: media
+  tagline: Lightweight music server that streams your own collection
+  description: >-
+    Navidrome indexes your music files, reads their tags and artwork, and streams them to web
+    browsers and Subsonic-compatible apps. The music folder is mounted read-only so a shelved
+    drive is never modified by a library rescan.
+  notes: >-
+    Create the first user in the web UI. Rescans run on demand, so detaching the music drive only
+    hides tracks until it is attached again.
+  architectures:
+    - amd64
+    - arm64
+  main: navidrome
+  port: 4533
+  scheme: http
+  source: https://github.com/navidrome/navidrome
+  license: GPL-3.0
+  bindings:
+    - var: APP_DATA_DIR
+      kind: data
+      suggest: navidrome
+      label: Database & cache
+      description: Play counts, playlists, users, and transcoding cache.
+    - var: MUSIC_DIR
+      kind: library
+      read_only: true
+      label: Music library
+      description: Tagged audio files mounted read-only at /music.
+  env:
+    - name: TZ
+      type: text
+      label: Timezone
+      default: UTC
+  requires:
+    ports:
+      - 4533
+    capabilities: []

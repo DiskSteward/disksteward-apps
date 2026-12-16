@@ -1,0 +1,100 @@
+services:
+  paperless-ngx:
+    image: ghcr.io/paperless-ngx/paperless-ngx:2.14.7
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      PAPERLESS_REDIS: redis://redis:6379
+      PAPERLESS_SECRET_KEY: "${PAPERLESS_SECRET_KEY}"
+      PAPERLESS_ADMIN_USER: "${PAPERLESS_ADMIN_USER}"
+      PAPERLESS_ADMIN_PASSWORD: "${PAPERLESS_ADMIN_PASSWORD}"
+      PAPERLESS_TIME_ZONE: "${TZ}"
+      PAPERLESS_OCR_LANGUAGE: eng
+      USERMAP_UID: "${PUID}"
+      USERMAP_GID: "${PGID}"
+    volumes:
+      - "${APP_DATA_DIR}/data:/usr/src/paperless/data"
+      - "${DOCUMENTS_DIR}:/usr/src/paperless/media"
+      - "${CONSUME_DIR}:/usr/src/paperless/consume"
+    ports:
+      - "8000:8000/tcp"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+x-disksteward:
+  name: Paperless-ngx
+  version: "2.14.7"
+  category: photos-docs
+  featured: true
+  tagline: Scan, index, and search your paper documents locally
+  description: >-
+    Paperless-ngx turns scanned PDFs and photos into a searchable, tagged archive with OCR and
+    full-text search. Documents and the consume folder can live on a cold-data drive, while the
+    index and configuration stay in app data.
+  notes: >-
+    Drop scans into the consume folder and Paperless imports them within a minute. Set the admin
+    password here; it can be changed later from the web UI.
+  architectures:
+    - amd64
+    - arm64
+  main: paperless-ngx
+  port: 8000
+  scheme: http
+  source: https://github.com/paperless-ngx/paperless-ngx
+  license: GPL-3.0
+  bindings:
+    - var: APP_DATA_DIR
+      kind: data
+      suggest: paperless-ngx
+      label: Index & configuration
+      description: Search index, OCR cache, and Django configuration. Keep on an attached drive.
+    - var: DOCUMENTS_DIR
+      kind: data
+      suggest: paperless-documents
+      label: Document archive
+      description: Original PDFs plus generated archive versions and thumbnails.
+    - var: CONSUME_DIR
+      kind: library
+      optional: true
+      label: Scan inbox
+      description: Optional folder watched for new scans; mounted at /usr/src/paperless/consume.
+  env:
+    - name: PAPERLESS_SECRET_KEY
+      type: random
+      length: 48
+      label: Application secret
+      hint: Generated once and stored in the project .env.
+    - name: PAPERLESS_ADMIN_USER
+      type: text
+      label: Admin username
+      default: admin
+    - name: PAPERLESS_ADMIN_PASSWORD
+      type: password
+      required: true
+      label: Admin password
+      hint: Stored in the project .env and never returned by the API.
+    - name: PUID
+      type: number
+      label: User ID
+      default: 1000
+    - name: PGID
+      type: number
+      label: Group ID
+      default: 1000
+    - name: TZ
+      type: text
+      label: Timezone
+      default: UTC
+  requires:
+    ports:
+      - 8000
+    capabilities: []
