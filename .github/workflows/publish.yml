@@ -29,6 +29,8 @@ jobs:
         with:
           repository: DiskSteward/steward-core
           path: core
+          # steward-core is private; this read-only deploy key is scoped to it.
+          ssh-key: ${{ secrets.CORE_DEPLOY_KEY }}
 
       - name: Set up Go
         uses: actions/setup-go@v5
