@@ -7,11 +7,14 @@ services:
       TZ: "${TZ}"
     volumes:
       - "${APP_DATA_DIR}/config:/config"
-      - "${APP_DATA_DIR}/cache:/cache"
+      - "cache:/cache"
       - "${MEDIA_DIR}:/media:ro"
     ports:
       - "8096:8096/tcp"
     restart: unless-stopped
+
+volumes:
+  cache:
 
 x-disksteward:
   name: Jellyfin
@@ -25,7 +28,8 @@ x-disksteward:
     subtitles, and metadata locally.
   notes: >-
     Finish the first-run wizard at /web to add libraries. The media folder is mounted read-only,
-    so detaching the drive only interrupts playback until it is reattached.
+    so detaching the drive only interrupts playback until it is reattached. Transcodes and the
+    image cache live in a Docker volume, so they are safe to lose.
   architectures:
     - amd64
     - arm64
@@ -38,8 +42,8 @@ x-disksteward:
     - var: APP_DATA_DIR
       kind: data
       suggest: jellyfin
-      label: App config & metadata cache
-      description: Jellyfin configuration, users, watch state, and artwork cache. Keep on an attached drive.
+      label: App config & metadata
+      description: Jellyfin configuration, users, watch state, and library metadata. Keep on an attached drive.
     - var: MEDIA_DIR
       kind: library
       optional: true

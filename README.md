@@ -41,10 +41,10 @@ disksteward-apps/
 | App | Category | Data folders |
 |---|---|---|
 | Syncthing | Sync & backup | App config + optional synced folder |
-| Jellyfin | Media | App config + read-only media library |
+| Jellyfin | Media | App config + read-only media library (cache in Docker volume) |
 | Immich | Photos & documents | Uploads + optional read-only library (state in Docker volumes) |
 | Paperless-ngx | Photos & documents | Index, document archive, optional scan inbox |
-| Navidrome | Media | Database + read-only music library |
+| Navidrome | Media | Database + read-only music library (cache in Docker volume) |
 | qBittorrent | Downloads | Client config + downloads folder |
 | SFTPGo | Files & sharing | Service database + optional storage folder |
 | Kiwix | Utilities | Read-only ZIM archive folder (stateless) |
