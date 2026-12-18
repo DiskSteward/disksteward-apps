@@ -1,6 +1,6 @@
 services:
   immich-server:
-    image: ghcr.io/immich-app/immich-server:v1.132.3
+    image: ghcr.io/immich-app/immich-server:v3.4.3
     depends_on:
       redis:
         condition: service_healthy
@@ -8,45 +8,50 @@ services:
         condition: service_healthy
     environment:
       DB_HOSTNAME: database
-      DB_USERNAME: immich
+      DB_USERNAME: postgres
       DB_PASSWORD: "${DB_PASSWORD}"
       DB_DATABASE_NAME: immich
       REDIS_HOSTNAME: redis
       TZ: "${TZ}"
     volumes:
-      - "${UPLOAD_DIR}:/usr/src/app/upload"
+      - "${UPLOAD_DIR}:/data"
       - "${EXTERNAL_LIBRARY_DIR}:/mnt/library:ro"
     ports:
       - "2283:2283/tcp"
+    healthcheck:
+      disable: false
     restart: unless-stopped
 
   immich-machine-learning:
-    image: ghcr.io/immich-app/immich-machine-learning:v1.132.3
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.3
     environment:
       MACHINE_LEARNING_CACHE_FOLDER: /cache
+      MACHINE_LEARNING_MODEL_REVISION: v2
     volumes:
       - "${APP_DATA_DIR}/model-cache:/cache"
     restart: unless-stopped
 
   redis:
-    image: redis:6.2-alpine
+    image: valkey/valkey:9-alpine
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
 
   database:
-    image: tensorchord/pgvecto-rs:pg14-v0.2.0
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0
     environment:
-      POSTGRES_USER: immich
+      POSTGRES_USER: postgres
       POSTGRES_PASSWORD: "${DB_PASSWORD}"
       POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: "--data-checksums"
     volumes:
       - "${APP_DATA_DIR}/postgres:/var/lib/postgresql/data"
+    shm_size: 128mb
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U immich -d immich"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d immich"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -54,13 +59,13 @@ services:
 
 x-disksteward:
   name: Immich
-  version: "v1.132.3"
+  version: "v3.4.3"
   category: photos-docs
   featured: true
   tagline: Self-hosted photo and video library with search and mobile backup
   description: >-
     Immich backs up photos from your phone and organizes them with face, object, and location
-    search, albums, and shared libraries. Postgres, Redis, and the machine-learning cache stay in
+    search, albums, and shared libraries. Postgres, Valkey, and the machine-learning cache stay in
     app data while original uploads can live on a detachable drive.
   notes: >-
     Create the first admin account in the browser after the containers start. The external library
