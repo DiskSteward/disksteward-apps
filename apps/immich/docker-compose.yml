@@ -28,7 +28,7 @@ services:
       MACHINE_LEARNING_CACHE_FOLDER: /cache
       MACHINE_LEARNING_MODEL_REVISION: v2
     volumes:
-      - "${APP_DATA_DIR}/model-cache:/cache"
+      - "model-cache:/cache"
     restart: unless-stopped
 
   redis:
@@ -48,7 +48,7 @@ services:
       POSTGRES_DB: immich
       POSTGRES_INITDB_ARGS: "--data-checksums"
     volumes:
-      - "${APP_DATA_DIR}/postgres:/var/lib/postgresql/data"
+      - "postgres:/var/lib/postgresql/data"
     shm_size: 128mb
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d immich"]
@@ -56,6 +56,10 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+
+volumes:
+  postgres:
+  model-cache:
 
 x-disksteward:
   name: Immich
@@ -65,11 +69,13 @@ x-disksteward:
   tagline: Self-hosted photo and video library with search and mobile backup
   description: >-
     Immich backs up photos from your phone and organizes them with face, object, and location
-    search, albums, and shared libraries. Postgres, Valkey, and the machine-learning cache stay in
-    app data while original uploads can live on a detachable drive.
+    search, albums, and shared libraries. Postgres, Valkey, and the machine-learning cache live in
+    Docker volumes on the system disk, while original uploads can live on a detachable drive.
   notes: >-
     Create the first admin account in the browser after the containers start. The external library
-    is read-only, so an ejected drive pauses its scans instead of writing into the mount root.
+    is read-only, so an ejected drive pauses its scans instead of writing into the mount root. The
+    Postgres and model-cache volumes stay on the system disk: back them up with a Docker-volume or
+    database job, and uninstall keeps them unless you tick the remove-volumes option.
   architectures:
     - amd64
     - arm64
@@ -79,11 +85,6 @@ x-disksteward:
   source: https://github.com/immich-app/immich
   license: AGPL-3.0
   bindings:
-    - var: APP_DATA_DIR
-      kind: data
-      suggest: immich
-      label: Database & model cache
-      description: Postgres data plus the downloaded machine-learning models. Keep on an attached drive.
     - var: UPLOAD_DIR
       kind: data
       suggest: immich-uploads
