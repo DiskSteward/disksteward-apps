@@ -70,12 +70,14 @@ x-disksteward:
   description: >-
     Immich backs up photos from your phone and organizes them with face, object, and location
     search, albums, and shared libraries. Postgres, Valkey, and the machine-learning cache live in
-    Docker volumes on the system disk, while original uploads can live on a detachable drive.
+    Docker volumes on the system disk, while the media store can live on a detachable drive.
   notes: >-
-    Create the first admin account in the browser after the containers start. The external library
-    is read-only, so an ejected drive pauses its scans instead of writing into the mount root. The
-    Postgres and model-cache volumes stay on the system disk: back them up with a Docker-volume or
-    database job, and uninstall keeps them unless you tick the remove-volumes option.
+    Create the first admin account in the browser after the containers start. The media store is not
+    an inbox: files copied into it by hand are ignored, so index folders you already have through
+    External Libraries. The external library is read-only, so an ejected drive pauses its scans
+    instead of writing into the mount root. The Postgres and model-cache volumes stay on the system
+    disk: back them up with a Docker-volume or database job, and uninstall keeps them unless you
+    tick the remove-volumes option.
   architectures:
     - amd64
     - arm64
@@ -88,14 +90,19 @@ x-disksteward:
     - var: UPLOAD_DIR
       kind: data
       suggest: immich-uploads
-      label: Original uploads
-      description: Photos and videos uploaded from phones and the web UI. Back this up before shelving the drive.
+      label: Media store
+      description: >-
+        Where Immich keeps the photos and videos uploaded to it, plus generated thumbnails, encoded
+        video, the organized library, and database dumps. It is not an inbox: files copied in by
+        hand are ignored, so index existing folders through the read-only library instead.
     - var: EXTERNAL_LIBRARY_DIR
       kind: library
       optional: true
       read_only: true
       label: Existing photo library
-      description: An existing cold-data photo folder mounted read-only for indexing.
+      description: >-
+        A cold-data photo folder mounted read-only at /mnt/library. Files stay where they are;
+        add the folder under Administration -> External Libraries to index it.
   env:
     - name: DB_PASSWORD
       type: random

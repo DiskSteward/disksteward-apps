@@ -42,7 +42,7 @@ disksteward-apps/
 |---|---|---|
 | Syncthing | Sync & backup | Synced folder (config in Docker volume) |
 | Jellyfin | Media | Read-only media library (config & cache in Docker volumes) |
-| Immich | Photos & documents | Uploads + optional read-only library (state in Docker volumes) |
+| Immich | Photos & documents | Media store + optional read-only library (state in Docker volumes) |
 | Paperless-ngx | Photos & documents | Document archive, optional scan inbox (index in Docker volume) |
 | Navidrome | Media | Read-only music library (database & cache in Docker volumes) |
 | qBittorrent | Downloads | Downloads folder (client config in Docker volume) |
