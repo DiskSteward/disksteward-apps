@@ -8,7 +8,7 @@ services:
       ND_PORT: "4533"
       TZ: "${TZ}"
     volumes:
-      - "${APP_DATA_DIR}:/data"
+      - "data:/data"
       - "cache:/cache"
       - "${MUSIC_DIR}:/music:ro"
     ports:
@@ -16,6 +16,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  data:
   cache:
 
 x-disksteward:
@@ -29,8 +30,8 @@ x-disksteward:
     drive is never modified by a library rescan.
   notes: >-
     Create the first user in the web UI. Rescans run on demand, so detaching the music drive only
-    hides tracks until it is attached again. Artwork and transcode caches live in a Docker volume,
-    so they are safe to lose and can be reclaimed with the volume.
+    hides tracks until it is attached again. The database and caches live in Docker volumes, so
+    back up the database volume to keep users, playlists, and play counts.
   architectures:
     - amd64
     - arm64
@@ -40,11 +41,6 @@ x-disksteward:
   source: https://github.com/navidrome/navidrome
   license: GPL-3.0
   bindings:
-    - var: APP_DATA_DIR
-      kind: data
-      suggest: navidrome
-      label: Database
-      description: Play counts, playlists, users, and plugin data. Keep on an attached drive.
     - var: MUSIC_DIR
       kind: library
       read_only: true

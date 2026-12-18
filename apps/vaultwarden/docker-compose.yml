@@ -5,10 +5,13 @@ services:
       SIGNUPS_ALLOWED: "${SIGNUPS_ALLOWED}"
       TZ: "${TZ}"
     volumes:
-      - "${APP_DATA_DIR}:/data"
+      - "data:/data"
     ports:
       - "80:80/tcp"
     restart: unless-stopped
+
+volumes:
+  data:
 
 x-disksteward:
   name: Vaultwarden
@@ -21,7 +24,8 @@ x-disksteward:
     subscription.
   notes: >-
     Create the first account, then set SIGNUPS_ALLOWED to false in the app settings and restart.
-    Back up the app data folder together with your other cold-data archives.
+    The vault database, attachments, and keys live in a Docker volume on the system disk: back that
+    volume up regularly (a Docker-volume job stops the container for a consistent snapshot).
   architectures:
     - amd64
     - arm64
@@ -30,12 +34,7 @@ x-disksteward:
   scheme: http
   source: https://github.com/dani-garcia/vaultwarden
   license: AGPL-3.0
-  bindings:
-    - var: APP_DATA_DIR
-      kind: data
-      suggest: vaultwarden
-      label: Vault database & attachments
-      description: Encrypted SQLite database, attachment files, and the RSA key pair.
+  bindings: []
   env:
     - name: SIGNUPS_ALLOWED
       type: boolean

@@ -6,9 +6,9 @@ Official Docker Compose application catalog for **DiskSteward** cold-data home s
 
 1. **One folder per app, plain Docker Compose:** Every app lives under `apps/<app-id>/docker-compose.yml` (+ `icon.svg`) with declarative metadata in the top-level `x-disksteward:` extension block (or optional `app.yaml` sidecar). No hand-edited monolithic `index.json` or manual SHA-256 hashes in Git.
 2. **Cold-data safety first:**
-   - **`kind: data` bindings** hold the app's own database, configuration, and state (best kept on an attached drive).
+   - **`kind: data` bindings** hold the app's payload — the documents, downloads, uploads, or working folders that belong on an attached drive.
    - **`kind: library` bindings** point at media, photo, document, or archive Named Dirs that may live on detachable cold-storage drives.
-   - An app whose state must stay on the system disk (a hot database such as Immich's Postgres) may instead use a Compose **named volume**; DiskSteward lists it under Docker → Volumes and backs it up like a folder.
+   - **App-internal state** (configuration, databases, indexes, caches) uses a Compose **named volume**, keeping it on the system disk instead of occupying a cold-storage drive. DiskSteward lists volumes under Docker → Volumes and backs them up with a container-consistent snapshot.
    - DiskSteward renders every binding to `${DS_NAMED_DIR_<NAME>:?named dir <name> is not available}` with `bind.create_host_path: false` so a detached drive never causes Docker to silently write to `/`.
 3. **Zero scripts, strict Compose contract:** Catalog entries are declarative only. No `build:`, `env_file:`, `extends:`, `include:`, `secrets:`, `configs:`, or fixed `container_name:`. Privileged capabilities (`privileged`, `host_network`, `pid_host`, `ipc_host`, `devices`, `gpu`, `docker_socket`) must be explicitly declared in `requires.capabilities`.
 4. **Works both pre-built (CDN / GitHub Pages) and unbuilt (Git / ZIP / local folder):**
@@ -40,15 +40,15 @@ disksteward-apps/
 
 | App | Category | Data folders |
 |---|---|---|
-| Syncthing | Sync & backup | App config + optional synced folder |
-| Jellyfin | Media | App config + read-only media library (cache in Docker volume) |
+| Syncthing | Sync & backup | Synced folder (config in Docker volume) |
+| Jellyfin | Media | Read-only media library (config & cache in Docker volumes) |
 | Immich | Photos & documents | Uploads + optional read-only library (state in Docker volumes) |
-| Paperless-ngx | Photos & documents | Index, document archive, optional scan inbox |
-| Navidrome | Media | Database + read-only music library (cache in Docker volume) |
-| qBittorrent | Downloads | Client config + downloads folder |
-| SFTPGo | Files & sharing | Service database + optional storage folder |
+| Paperless-ngx | Photos & documents | Document archive, optional scan inbox (index in Docker volume) |
+| Navidrome | Media | Read-only music library (database & cache in Docker volumes) |
+| qBittorrent | Downloads | Downloads folder (client config in Docker volume) |
+| SFTPGo | Files & sharing | Optional storage folder (service database in Docker volume) |
 | Kiwix | Utilities | Read-only ZIM archive folder (stateless) |
-| Vaultwarden | Security | Encrypted vault database |
+| Vaultwarden | Security | Encrypted vault database (in a Docker volume) |
 
 ## Validating & Building Locally
 
@@ -66,7 +66,7 @@ go -C ../disksteward-core run ./cmd/ds-appstore build --src . --out ./dist
 
 1. Create `apps/<app-id>/docker-compose.yml` (`<app-id>` matches `^[a-z0-9][a-z0-9._-]*$`).
 2. Add `apps/<app-id>/icon.svg` (or `icon.png`).
-3. Declare all bind mounts under `x-disksteward.bindings` (`kind: data` or `kind: library`) with clear `label` and `description` strings. State that belongs on the system disk goes in a Compose named volume instead of a binding.
+3. Declare payload mounts under `x-disksteward.bindings` (`kind: data` or `kind: library`) with clear `label` and `description` strings. Keep app-internal state (configuration, databases, indexes, caches) in a Compose named volume instead of a binding.
 4. Declare user-configurable environment variables under `x-disksteward.env` (`text`, `password`, `email`, `number`, `fqdn`, `ip`, `url`, `random`, `boolean`). Secrets use `type: random` with a `length` or `type: password`.
 5. Pin explicit upstream version tags (avoid `:latest` where upstream publishes versioned tags) so upgrades are deterministic and diffable.
 6. Run `ds-appstore validate .` before opening a PR.

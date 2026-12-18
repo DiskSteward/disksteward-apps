@@ -14,7 +14,7 @@ services:
       USERMAP_UID: "${PUID}"
       USERMAP_GID: "${PGID}"
     volumes:
-      - "${APP_DATA_DIR}/data:/usr/src/paperless/data"
+      - "data:/usr/src/paperless/data"
       - "${DOCUMENTS_DIR}:/usr/src/paperless/media"
       - "${CONSUME_DIR}:/usr/src/paperless/consume"
     ports:
@@ -30,6 +30,9 @@ services:
       retries: 5
     restart: unless-stopped
 
+volumes:
+  data:
+
 x-disksteward:
   name: Paperless-ngx
   version: "2.14.7"
@@ -39,10 +42,11 @@ x-disksteward:
   description: >-
     Paperless-ngx turns scanned PDFs and photos into a searchable, tagged archive with OCR and
     full-text search. Documents and the consume folder can live on a cold-data drive, while the
-    index and configuration stay in app data.
+    index, database, and configuration stay in a Docker volume on the system disk.
   notes: >-
     Drop scans into the consume folder and Paperless imports them within a minute. Set the admin
-    password here; it can be changed later from the web UI.
+    password here; it can be changed later from the web UI. The database and search index live in a
+    Docker volume, so back that volume up alongside the document archive.
   architectures:
     - amd64
     - arm64
@@ -52,11 +56,6 @@ x-disksteward:
   source: https://github.com/paperless-ngx/paperless-ngx
   license: GPL-3.0
   bindings:
-    - var: APP_DATA_DIR
-      kind: data
-      suggest: paperless-ngx
-      label: Index & configuration
-      description: Search index, OCR cache, and Django configuration. Keep on an attached drive.
     - var: DOCUMENTS_DIR
       kind: data
       suggest: paperless-documents

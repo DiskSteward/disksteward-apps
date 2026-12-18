@@ -8,13 +8,16 @@ services:
       WEBUI_PORT: "8080"
       TORRENTING_PORT: "6881"
     volumes:
-      - "${APP_DATA_DIR}/config:/config"
+      - "config:/config"
       - "${DOWNLOADS_DIR}:/downloads"
     ports:
       - "8080:8080/tcp"
       - "6881:6881/tcp"
       - "6881:6881/udp"
     restart: unless-stopped
+
+volumes:
+  config:
 
 x-disksteward:
   name: qBittorrent
@@ -28,6 +31,7 @@ x-disksteward:
   notes: >-
     The first launch prints a temporary password in the container log; set a permanent password in
     Settings. Stop the app before detaching the downloads drive so no write lands on the mount root.
+    Client configuration and torrent metadata live in a Docker volume on the system disk.
   architectures:
     - amd64
     - arm64
@@ -37,11 +41,6 @@ x-disksteward:
   source: https://github.com/linuxserver/docker-qbittorrent
   license: GPL-3.0
   bindings:
-    - var: APP_DATA_DIR
-      kind: data
-      suggest: qbittorrent
-      label: Client configuration
-      description: Web UI settings, session state, and torrent metadata.
     - var: DOWNLOADS_DIR
       kind: library
       label: Downloads folder

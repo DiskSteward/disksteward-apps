@@ -5,12 +5,15 @@ services:
       SFTPGO_HTTPD__BINDINGS__0__PORT: "8080"
       TZ: "${TZ}"
     volumes:
-      - "${APP_DATA_DIR}:/var/lib/sftpgo"
+      - "data:/var/lib/sftpgo"
       - "${STORAGE_DIR}:/srv/storage"
     ports:
       - "8080:8080/tcp"
       - "2022:2022/tcp"
     restart: unless-stopped
+
+volumes:
+  data:
 
 x-disksteward:
   name: SFTPGo
@@ -24,7 +27,8 @@ x-disksteward:
     that cannot speak SMB.
   notes: >-
     Open the admin UI on port 8080, create a user, and bind it to the storage folder. SFTP clients
-    connect to port 2022. Detaching the storage drive blocks transfers until it is reattached.
+    connect to port 2022. Detaching the storage drive blocks transfers until it is reattached. Users,
+    host keys, and quotas live in a Docker volume on the system disk.
   architectures:
     - amd64
     - arm64
@@ -34,11 +38,6 @@ x-disksteward:
   source: https://github.com/drakkan/sftpgo
   license: AGPL-3.0
   bindings:
-    - var: APP_DATA_DIR
-      kind: data
-      suggest: sftpgo
-      label: Service database & keys
-      description: Users, host keys, quotas, and audit logs. Keep on an attached drive.
     - var: STORAGE_DIR
       kind: library
       optional: true

@@ -7,7 +7,7 @@ services:
       PGID: "${PGID}"
       TZ: "${TZ}"
     volumes:
-      - "${APP_DATA_DIR}:/var/syncthing/config"
+      - "config:/var/syncthing"
       - "${SYNC_DIR}:/var/syncthing/data"
     ports:
       - "8384:8384/tcp"
@@ -15,6 +15,9 @@ services:
       - "22000:22000/udp"
       - "21027:21027/udp"
     restart: unless-stopped
+
+volumes:
+  config:
 
 x-disksteward:
   name: Syncthing
@@ -29,6 +32,7 @@ x-disksteward:
   notes: >-
     Set a GUI username and password inside Syncthing Settings -> GUI right after first launch.
     When detaching a drive bound to SYNC_DIR, stop this app first or pause the folder in Syncthing.
+    Configuration, device keys, and the index database live in a Docker volume on the system disk.
   architectures:
     - amd64
     - arm64
@@ -38,11 +42,6 @@ x-disksteward:
   source: https://github.com/syncthing/syncthing
   license: MPL-2.0
   bindings:
-    - var: APP_DATA_DIR
-      kind: data
-      suggest: syncthing
-      label: App config & index
-      description: Syncthing configuration, device certificates, and sync index database. Keep on an attached drive.
     - var: SYNC_DIR
       kind: library
       optional: true
